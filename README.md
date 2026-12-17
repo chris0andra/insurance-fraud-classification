@@ -1,71 +1,59 @@
+# Insurance fraud classification
 
-# Insurance Fraud Classification with Machine Learning
+**University of San Diego · ADS-502 · Academic team project**
+Christopher Andra, Danitza Loya, and Ramin Fazli
 
-**University of San Diego | M.S. in Applied Data Science | ADS-502 Team Project**
+How many fraudulent auto insurance claims can a classifier detect, and how many legitimate claims would it flag for review? We compared four configurations on the same 300 held-out claims. This coursework evaluates historical labels. The team used InsureCo, a hypothetical insurer, as a case study and did not deploy a claims screening system.
 
-**Team members:** Christopher Andra, Danitza Loya, and Ramin Fazli
+The team originally developed this project in Google Colab. The notebook was later adapted to run locally in VS Code with a Python virtual environment for reproducibility.
 
-## Overview
+[View the notebook with saved charts and model outputs](Insurance_Fraud.ipynb)
 
-This academic team project explored whether supervised machine learning could identify potentially fraudulent automobile insurance claims. The analysis was framed around **InsureCo**, a hypothetical insurance-company case study, with the goal of helping claims investigators prioritize suspicious cases for review. It was **not** a deployment or a consulting engagement with a real insurer.
+## Results and key findings
 
-We followed the **CRISP-DM** approach, connecting business objectives to data preparation, modeling, evaluation, and potential operational use.
+| Model | Accuracy | Precision | Recall | F1 |
+|---|---:|---:|---:|---:|
+| Logistic Regression 1 | 75.3% | Undefined | 0.0% | 0.000 |
+| Logistic Regression 2 | 82.0% | 62.5% | 67.6% | 0.649 |
+| Decision Tree | 72.0% | 43.2% | 43.2% | 0.432 |
+| Random Forest | 78.3% | 57.9% | 44.6% | 0.504 |
+
+**Logistic Regression 2 had the highest F1 on this split.** It flagged 80 claims, of which 50 were fraudulent and 30 legitimate. It missed 24 of the 74 fraud cases.
+
+The first logistic regression reached 75.3% accuracy while detecting no fraud. With no flagged claims, precision was undefined. Recall measures how much fraud the model catches, while precision measures how often a flag is correct. F1 balances the two through their harmonic mean.
 
 ## Dataset
 
-- **Source:** Public insurance-claims fraud-detection dataset obtained via Kaggle (see the notebook for the dataset reference).
-- **Size:** 1,000 claim records and approximately 40 original columns.
-- **Target:** `fraud_reported` (fraud / no fraud).
-- **Class distribution:** 247 fraudulent claims (24.7%) and 753 nonfraudulent claims (75.3%).
-- **Data:** Policy details, claimant characteristics, incident information, and claim amounts.
+The coursework CSV matches the extracted `insurance_claims.csv` from [Auto Insurance Claims Data on Kaggle](https://www.kaggle.com/datasets/buntyshah/auto-insurance-claims-data) byte for byte. The original coursework cited Nitesh Yadav’s [Insurance Fraud Detection (Using 12 Models)](https://www.kaggle.com/code/niteshyadav3103/insurance-fraud-detection-using-12-models), a separate analysis that lists this dataset as input.
 
-Because the dataset is imbalanced, accuracy alone is insufficient: a classifier that predicts every claim as nonfraudulent would still be correct about 75% of the time while catching no fraud.
+The file contains 1,000 claims and 40 columns, including an empty `_c39` column. The target, `fraud_reported`, labels 247 claims as fraud and 753 as legitimate. The team renamed `insurance_claims.csv` to [`Final Project Dataset.csv`](Final%20Project%20Dataset.csv). The notebook uses this filename to load the included data.
 
-## Methods
+## Methodology
 
-1. Explored numeric and categorical variables, missing values, outliers, and correlations.
-2. Prepared data with missing-value handling, categorical encoding, and feature engineering, including `days_since_policy` and `vehicle_age`.
-3. Trained and evaluated **logistic regression**, a **decision tree**, and a **random forest** using a stratified **70% training / 30% test** split.
-4. Compared accuracy, precision, fraud-class recall, specificity, and F1 score; examined random-forest feature importance.
+- Explore distributions, missing values, categorical variables and correlations. Model preparation starts again from the raw records.
+- Split the claims into 700 training and 300 test rows, stratified by fraud label with random seed 42. Calculate vehicle make frequencies and numeric imputation medians on training rows only.
+- Fit the first logistic regression using days since policy inception, injury claim amount and property claim amount. The second logistic regression, decision tree and random forest also use vehicle make frequency and three incident severity indicators.
+- Evaluate fraud as the positive class using confusion matrices and the four metrics above.
 
-**Tools:** Python, pandas, NumPy, scikit-learn, statsmodels, Matplotlib, Seaborn, and Google Colab.
+## Limitations
 
-## Results
+- The Random Forest achieved 100% training accuracy and 78.3% test accuracy. The gap suggests overfitting, where patterns learned from training claims transfer poorly to unseen claims.
+- All incidents occurred in early 2015. One random split cannot establish future performance or explain the differences between models. F1 also does not account for the relative costs of missed fraud and unnecessary reviews.
+- The original exploratory analysis uses 2025 as a fixed reference for vehicle age. This adds ten years compared with incident year minus model year. None of the models uses vehicle age.
 
-The following are the **results reported in the original course notebook and team paper**, rounded to three decimals. They have not yet been independently revalidated with a revised preprocessing pipeline.
+## Reproduce in VS Code
 
-| Model | Accuracy | Precision (fraud) | Recall (fraud) | Specificity | F1 (fraud) |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| Logistic regression baseline | 0.753 | Undefined* | 0.000 | 1.000 | 0.000 |
-| Decision tree | 0.737 | 0.467 | 0.473 | 0.823 | 0.470 |
-| **Random forest** | **0.800** | **0.621** | **0.486** | **0.903** | **0.545** |
+1. Install Python 3.14 and the Microsoft Python and Jupyter extensions. Open the repository folder in VS Code.
+2. Keep `Final Project Dataset.csv` next to `Insurance_Fraud.ipynb`. Both are included in the repository, so no separate download is needed.
+3. For a new environment on Windows, run the following in PowerShell from the repository folder. Skip the first command if the project already has a Python 3.14 virtual environment.
 
-*The baseline identified no fraudulent claims, so positive-class precision was undefined.
+```powershell
+py -3.14 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+```
 
-**Main finding:** Random forest had the strongest overall results among the three models in the original evaluation. However, its fraud-class recall of **48.6%** means it still missed about half of the fraudulent claims. In this setting, precision–recall tradeoffs and the cost of missed fraud deserve more attention than accuracy alone.
+4. Open the notebook, choose **Select Kernel → Python Environments → .venv**, restart the kernel and select **Run All**. The data cell should report 1,000 claims. Compare the final metrics with the table above.
 
-The original feature-importance analysis highlighted property-claim amounts, injury-claim amounts, the time between policy binding and incident, and incident-severity indicators. Feature importance reflects the fitted model, **not** proof that a variable causes fraud.
+Verified on Windows with Python 3.14.3 and the versions in [requirements.txt](requirements.txt). No Google Colab setup is required.
 
-## Limitations and next steps
-
-- Some preprocessing and encoding in the original notebook were performed **before** the train/test split. This may leak information from the test data and make the reported scores optimistic. Results should be rerun using a training-only preprocessing pipeline before treating them as reproducible benchmarks.
-- The dataset is small and imbalanced; the results do not establish real-world fraud-detection performance.
-- Model selection and decision thresholds should account for fraud recall, false alerts, and investigator workload.
-- Potential improvements include cross-validation, imbalanced-class methods, threshold tuning, calibration, and cleaner end-to-end pipelines.
-- This project is an **educational analysis**, not a deployed tool and not a basis for automated real-world insurance decisions.
-
-## Project materials
-
-- **Notebook:** `ADS502_Final.ipynb` — original course notebook with exploratory analysis, modeling, and saved evaluation outputs. Review and clean up before public release.
-- **Team report:** *Predictive Model To Detect Fraudulent Insurance Claims* — project context, methodology, model comparison, and limitations. Include in the repository only after all team members agree to share it publicly.
-- **Dataset:** Not bundled here. Check the original Kaggle dataset license and sharing terms before redistributing data.
-
-## Team credits
-
-Created collaboratively by **Christopher Andra**, **Danitza Loya**, and **Ramin Fazli** for the University of San Diego M.S. in Applied Data Science program. This repository presents **team work**; individual contributions should not be attributed to one member without confirmation.
-
-## References
-
-- Team report: *Predictive Model To Detect Fraudulent Insurance Claims* (University of San Diego, 2025).
-- Chapman, P., et al. (2000). *CRISP-DM 1.0: Step-by-step data mining guide*.
-- Dataset: Insurance fraud detection dataset from Kaggle (exact dataset page to be added after verification).
+Git may convert line endings on Windows. To check the exact CSV version in the original Kaggle download after renaming it, run `Get-FileHash 'Final Project Dataset.csv' -Algorithm SHA256` in PowerShell. The expected hash is `be11b9370c0cda353a4519832803d07bb90a494e91dfd9d56a85aa4093ba5378`.

@@ -221,3 +221,15 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Insurance fraud coursework
+.venv/
+.ipynb_checkpoints/
+Insurance_Fraud_GitHub_VSCode.ipynb
+.vscode/
+*.py[cod]
+*.tmp
+*.temp
+*.swp
+*~
+~$*
